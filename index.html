@@ -993,6 +993,8 @@
       <button class="punch-btn-out" id="punchBtnOut" onclick="punchSelect('OUT')">■ Clock Out</button>
     </div>
     <div id="punchWarn" style="display:none;font-size:12px;padding:8px 10px;background:#fff3cd;border-radius:8px;margin-top:6px;color:#856404;"></div>
+    <div id="punchGeo" style="display:none;font-size:13px;line-height:1.5;padding:10px 12px;border-radius:8px;margin-top:6px;white-space:pre-line;"></div>
+    <button id="punchGeoRetry" onclick="startPunchGeo()" style="display:none;width:100%;height:44px;margin-top:8px;border-radius:10px;border:1.5px solid var(--border2);background:var(--bg);font-size:14px;font-weight:600;color:var(--text);cursor:pointer;">📍 Try again 重新定位</button>
     <button class="capture-btn" id="captureBtn" onclick="doCapture()">📷 Capture &amp; Confirm</button>
     <div class="punch-status" id="punchStatus"></div>
   </div>
@@ -1085,7 +1087,7 @@
          that does not exist where the tablet loaded the file from (KB-060).
          ★ A screen reading `dev` means somebody is looking at an unpublished
          copy, which is true and useful; a stale hash would be a lie. -->
-    <span class="build-tag" id="buildTag" title="build ae6e91f">ae6e91f</span>
+    <span class="build-tag" id="buildTag" title="build dev">dev</span>
 </div>
 
 <script>
@@ -1620,6 +1622,7 @@ async function kdSend(payload){
   var err = outcome.data ? outcome.data.error : null;
   if(err==="CONFIRM_REQUIRED")      { return { verdict:"confirm",    data:outcome.data }; }
   if(err==="SALES_CELL_UNREADABLE") { return { verdict:"sales_cell", data:outcome.data }; }
+  if(typeof err==="string" && err.indexOf("GEO_")===0) { return { verdict:"geo", data:outcome.data }; }
 
   // ★ Ambiguous. Ask.
   var probe = window.readResponse(await window.call({ action:"whoami", token: token }));
@@ -3053,12 +3056,12 @@ function openPunchModal(name){
   punchType = autoType;
   setPunchButtonState(autoType);
 
-  document.getElementById("captureBtn").style.display = "block";
-  startPunchCam();
   document.getElementById("punchModalBg").classList.add("open");
+  startPunchGeo();
 }
 function closePunchModal(){
   document.getElementById("punchModalBg").classList.remove("open");
+  stopPunchGeo();
   stopPunchCam();
   punchEmp = null; punchType = null;
   var w=document.getElementById("punchWarn"); if(w) w.style.display="none";
@@ -3093,6 +3096,83 @@ function applyPunchSelect(type){
 }
 
 
+// ── Location ───────────────────────────────────────────────
+// ★ The camera and the capture button stay shut until the phone is inside the
+//   shop's fence. The server checks again (src/Geofence.js), so this screen is
+//   for telling her what is wrong, not for security.
+// ★ geoVerdict must give the same answers as apiGeofenceCheck_.
+var GEO_WAIT_MS = 15000, GEO_MAX_ACCURACY_M = 300, GEO_FIX_LIFE_MS = 120000;
+var punchFix = null, geoWatch = null, geoTimer = null, geoRun = 0;
+
+function geoDistance(lat1,lng1,lat2,lng2){
+  var rad=Math.PI/180, dLat=(lat2-lat1)*rad, dLng=(lng2-lng1)*rad;
+  var h=Math.pow(Math.sin(dLat/2),2)+Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.pow(Math.sin(dLng/2),2);
+  return 2*6371000*Math.asin(Math.min(1,Math.sqrt(h)));
+}
+function geoVerdict(fence,fix){
+  var d=Math.round(geoDistance(fence.lat,fence.lng,fix.lat,fix.lng));
+  if(d-fix.accuracy>fence.radius) return { kind:"GEO_OUTSIDE", distance:d };
+  if(fix.accuracy>GEO_MAX_ACCURACY_M || d>fence.radius) return { kind:"GEO_INACCURATE", distance:d };
+  return { kind:"ok", distance:d };
+}
+function geoShow(text,tone,retry){
+  var el=document.getElementById("punchGeo");
+  el.textContent=text; el.style.display=text?"block":"none";
+  el.style.background = tone==="ok" ? "var(--green-bg)" : (tone==="err" ? "var(--red-bg)" : "var(--surface2)");
+  el.style.color      = tone==="ok" ? "var(--green)"    : (tone==="err" ? "var(--red)"    : "var(--text)");
+  document.getElementById("punchGeoRetry").style.display=retry?"block":"none";
+}
+function geoExplain(kind,distance,radius){
+  if(kind==="GEO_OUTSIDE") return "📍 You are about "+distance+"m from the mall (limit "+radius+"m).\n你离 mall 大约 "+distance+" 米，要在 "+radius+" 米内才能打卡。\n如果你就在店里，请截图给老闆。";
+  if(kind==="GEO_INACCURATE") return "📍 Location is not accurate enough. Turn on Wi-Fi, move near an entrance, and try again.\n定位不够准。请打开 Wi-Fi 和「精确位置」，走近门口再试。";
+  if(kind==="GEO_DENIED") return "📍 Location is blocked. Allow location for this site in your phone settings, then try again.\n定位权限没开。请到手机设定允许浏览器使用位置，再按重新定位。";
+  return "📍 Could not get your location. Turn on location and try again.\n拿不到位置。请打开手机定位再试。";
+}
+function stopPunchGeo(){
+  geoRun++;
+  if(geoWatch!==null){ navigator.geolocation.clearWatch(geoWatch); geoWatch=null; }
+  if(geoTimer!==null){ clearTimeout(geoTimer); geoTimer=null; }
+}
+function punchReady(){
+  document.getElementById("captureBtn").style.display="block";
+  startPunchCam();
+}
+function startPunchGeo(){
+  stopPunchGeo();
+  punchFix=null;
+  var fence=(lastData && lastData.geofence) || {state:"off"};
+  if(fence.state!=="on"){
+    if(fence.state==="bad") geoShow("⚠️ Location check is set up wrongly. Tell the boss.\n定位设定有误，请通知老闆。这次可以照常打卡。","",false);
+    else geoShow("","",false);
+    punchReady(); return;
+  }
+  document.getElementById("captureBtn").style.display="none";
+  if(!navigator.geolocation){ geoShow(geoExplain("GEO_NONE"),"err",false); return; }
+  geoShow("📍 Checking your location…\n正在定位，请稍等…","",false);
+
+  var run=geoRun, best=null;
+  function finish(errKind){
+    if(run!==geoRun) return;
+    stopPunchGeo();
+    if(!best){ geoShow(geoExplain(errKind||"GEO_NONE"),"err",true); return; }
+    var v=geoVerdict(fence,best);
+    if(v.kind!=="ok"){ geoShow(geoExplain(v.kind,v.distance,fence.radius),"err",true); return; }
+    punchFix=best;
+    geoShow("✅ At the shop 已在店附近（约 "+v.distance+" 米）","ok",false);
+    punchReady();
+  }
+  geoTimer=setTimeout(function(){ finish(); },GEO_WAIT_MS);
+  geoWatch=navigator.geolocation.watchPosition(function(p){
+    if(run!==geoRun) return;
+    var fix={ lat:p.coords.latitude, lng:p.coords.longitude, accuracy:p.coords.accuracy, at:Date.now() };
+    if(!best || fix.accuracy<=best.accuracy) best=fix;
+    // Inside is enough to go on. Anything else waits: the first fix is often the worst.
+    if(geoVerdict(fence,best).kind==="ok") finish();
+  },function(e){
+    if(e && e.code===1){ best=null; finish("GEO_DENIED"); }
+  },{ enableHighAccuracy:true, maximumAge:0, timeout:GEO_WAIT_MS });
+}
+
 function startPunchCam(){
   if(punchStream) return;
   var v = document.getElementById("punchVideo");
@@ -3124,6 +3204,8 @@ function stopPunchCam(){
  */
 async function doCapture(){
   var btn=document.getElementById("captureBtn");
+  // ★ A position from minutes ago is not where she is now.
+  if(punchFix && Date.now()-punchFix.at>GEO_FIX_LIFE_MS){ stopPunchCam(); startPunchGeo(); return; }
   if(btn) btn.disabled=true;
 
   var fl = document.getElementById("flash"); fl.classList.add("on"); setTimeout(function(){fl.classList.remove("on");},110);
@@ -3135,15 +3217,26 @@ async function doCapture(){
   stopPunchCam();
 
   var emp=punchEmp, type=punchType;
-  var res=await kdSend({action:"submitClock", employee:emp, type:type});
+  var body={action:"submitClock", employee:emp, type:type};
+  if(punchFix) body.geo={ lat:punchFix.lat, lng:punchFix.lng, accuracy:punchFix.accuracy };
+  var res=await kdSend(body);
   if(btn) btn.disabled=false;
 
+  if(res.verdict==="geo"){
+    if(btn) btn.style.display="none";
+    punchFix=null;
+    geoShow(geoExplain(res.data.error,res.data.distance,res.data.radius),"err",true);
+    // The server has a fence this page did not know about: fetch it.
+    if(res.data.error==="GEO_REQUIRED") fetchSheets(true);
+    return;
+  }
   if(res.verdict!=="ok"){
     kdFail(res,"Clock "+(type==="IN"?"in":"out"));
     return;
   }
 
   if(btn) btn.style.display="none";
+  geoShow("","",false);
   var st = document.getElementById("punchStatus");
   // ★ The time shown is the SERVER's, straight out of the reply (src/Api.js:2207).
   st.textContent = (res.data.type==="IN" ? "✅ Clocked In: " : "✅ Clocked Out: ")
