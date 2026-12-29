@@ -304,6 +304,36 @@
   .stock-progress span{color:var(--text);font-weight:500;}
   .submit-stock-btn{padding:12px 28px;background:var(--green);border:none;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;color:#fff;cursor:pointer;transition:all .15s;}
   .submit-stock-btn:hover{opacity:.88;}
+  .rcv-open{width:100%;margin-bottom:12px;padding:12px 16px;background:var(--blue-bg);border:1.5px solid var(--blue);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;color:var(--blue);cursor:pointer;text-align:left;}
+  .rcv-open span{display:block;font-size:12px;font-weight:400;margin-top:2px;}
+  .rcv-bg{display:none;position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,.45);align-items:flex-end;justify-content:center;}
+  .rcv-bg.open{display:flex;}
+  .rcv-card{background:#fff;width:min(520px,100vw);max-height:94vh;max-height:94dvh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;}
+  .rcv-head{display:flex;align-items:center;justify-content:space-between;padding:12px 8px 8px 20px;}
+  .rcv-title{font-size:18px;font-weight:700;}
+  .rcv-x{width:44px;height:44px;border:none;background:none;font-size:18px;color:var(--muted);cursor:pointer;}
+  .rcv-body{padding:0 20px 12px;overflow-y:auto;font-size:15px;line-height:1.5;}
+  .rcv-foot{padding:12px 20px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--border);}
+  .rcv-info{background:var(--surface2);border-radius:10px;padding:10px 14px;margin-bottom:12px;}
+  .rcv-info b{display:block;font-size:16px;overflow-wrap:anywhere;}
+  .rcv-line{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+  .rcv-line .n{flex:1;min-width:0;}
+  .rcv-line .n small{display:block;color:var(--muted);font-size:12px;}
+  .rcv-line input{width:76px;height:44px;border:1.5px solid var(--border2);border-radius:8px;text-align:center;font-family:'DM Mono',monospace;font-size:17px;}
+  .rcv-line.diff input{border-color:var(--amber);background:var(--amber-bg);}
+  .rcv-diff{font-size:12px;font-weight:600;color:var(--amber);}
+  .rcv-warn{background:var(--amber-bg);border-radius:10px;padding:10px 14px;margin:12px 0;font-size:14px;}
+  .rcv-err{background:var(--red-bg);color:var(--red);border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:14px;white-space:pre-line;}
+  .rcv-btn{width:100%;height:50px;border:none;border-radius:12px;background:var(--green);color:#fff;font-family:'DM Sans',sans-serif;font-size:16px;font-weight:700;cursor:pointer;}
+  .rcv-btn.alt{margin-top:8px;background:#fff;color:var(--text);border:1.5px solid var(--border2);}
+  .rcv-btn:disabled{background:var(--muted2);}
+  .rcv-emp{width:100%;height:46px;margin-bottom:10px;padding:0 12px;border:1.5px solid var(--border2);border-radius:10px;background:#fff;font-family:'DM Sans',sans-serif;font-size:16px;color:var(--text);}
+  .rcv-cam{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#000;margin-bottom:10px;}
+  .rcv-cam video{width:100%;height:100%;object-fit:cover;}
+  .rcv-cam::after{content:"";position:absolute;inset:14%;border:3px solid #fff;border-radius:14px;}
+  .rcv-foot:empty{display:none;}
+  .rcv-body>p{margin-bottom:8px;}
+  .rcv-from{font-size:10px;color:var(--blue);font-family:'DM Mono',monospace;margin-top:3px;}
   .submit-stock-btn:disabled{background:var(--muted2);cursor:not-allowed;}
   .stock-submitted-banner{background:var(--green-bg);border:1px solid var(--green-border);border-radius:10px;padding:14px 18px;font-family:'DM Mono',monospace;font-size:13px;color:var(--green);display:none;}
 
@@ -849,6 +879,7 @@
         </select>
       </div>
     </div>
+    <button type="button" class="rcv-open" onclick="doRcvScan()">🚚 Receive DO 收货 <span>Scan the QR on the DO 扫 DO 上的 QR</span></button>
     <div class="stock-submitted-banner" id="stockSubmittedBanner" style="display:none">
       ✅ Stock count submitted today. You can submit again to overwrite with corrected data.
     </div>
@@ -881,6 +912,18 @@
         <span style="font-size:10px;">请确保所有 FOC / Sample / Faulty / Transfer 已记录后才提交。</span>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- Receive a factory DO. Opened by the QR on the DO, see "Receive DO" below. -->
+<div id="doRcvBg" class="rcv-bg">
+  <div class="rcv-card">
+    <div class="rcv-head">
+      <div class="rcv-title">🚚 Receive DO 收货</div>
+      <button type="button" class="rcv-x" onclick="doRcvClose()" aria-label="Close">✕</button>
+    </div>
+    <div id="doRcvBody" class="rcv-body"></div>
+    <div id="doRcvFoot" class="rcv-foot"></div>
   </div>
 </div>
 
@@ -1087,7 +1130,7 @@
          that does not exist where the tablet loaded the file from (KB-060).
          ★ A screen reading `dev` means somebody is looking at an unpublished
          copy, which is true and useful; a stale hash would be a lie. -->
-    <span class="build-tag" id="buildTag" title="build e42cb7b">e42cb7b</span>
+    <span class="build-tag" id="buildTag" title="build dev">dev</span>
 </div>
 
 <script>
@@ -1623,6 +1666,7 @@ async function kdSend(payload){
   if(err==="CONFIRM_REQUIRED")      { return { verdict:"confirm",    data:outcome.data }; }
   if(err==="SALES_CELL_UNREADABLE") { return { verdict:"sales_cell", data:outcome.data }; }
   if(typeof err==="string" && err.indexOf("GEO_")===0) { return { verdict:"geo", data:outcome.data }; }
+  if(typeof err==="string" && err.indexOf("DO_")===0) { return { verdict:"do", data:outcome.data }; }
 
   // ★ Ambiguous. Ask.
   var probe = window.readResponse(await window.call({ action:"whoami", token: token }));
@@ -2018,11 +2062,14 @@ async function fetchSheets(silent){
     if(!silent || res.verdict==="dead" || res.verdict==="season_ended"){
       kdFail(res,"Loading the dashboard");
     }
+    if(doRcvPending() && !doRcv && dashboardStarted) doRcvLoadFailed(function(){ fetchSheets(true); });
     return null;
   }
   setSyncUI("ok","LIVE");
   renderDash(res.data);
   renderEmps(res.data.roster||[]);
+  // ★ After the roster: the receive screen needs the names (Receive DO, below).
+  if(doRcvPending() && !doRcv) doRcvOpen();
   if(!silent) showToast("Refreshed","ok");
   return res.data;
 }
@@ -2032,6 +2079,8 @@ function startAutoSync(){fetchSheets(true);syncTimer=setInterval(function(){fetc
 
 // ── Stock Tab ──────────────────────────────────────────────
 var stockProducts=[];
+var stockTyped=false;      // somebody has typed on this count since it was drawn
+var stockDoKeep=false;     // she said her own +HQ is right, for this one submit
 
 async function loadStockTab(){
   var tbody=document.getElementById("stockTableBody");
@@ -2045,7 +2094,7 @@ async function loadStockTab(){
   var d=res.data;
   // ★ items[], and the list is PAR's (src/Api.js:2730-2732) — a SKU shown here
   //   but missing a PAR row is refused by submitStock as a whole batch (KD-018).
-  stockData=d; stockProducts=d.items||[];
+  stockData=d; stockProducts=d.items||[]; stockTyped=false;
   document.getElementById("stockSubtitle").textContent=d.store+" · "+d.date;
   document.getElementById("stockSubmittedBanner").style.display=d.submitted?"block":"none";
   renderStockTable(stockProducts);
@@ -2081,7 +2130,9 @@ function renderStockTable(products){
   for(var i=0;i<products.length;i++){
     var p=products[i];
     var tr=document.createElement("tr"); tr.id="stock-row-"+i;
-    var hq=p.stock_in_hq!==null?p.stock_in_hq:"";
+    // ★ Nobody has counted this SKU today: start +HQ from the DO scans. Once
+    //   somebody has, their own number stands and the scan is only shown.
+    var hq=p.stock_in_hq!==null?p.stock_in_hq:(p.received_hq?p.received_hq:"");
     var tf=p.stock_in_transfer!==null?p.stock_in_transfer:"";
     var sl=p.sales!==null?p.sales:"";
     var cl=p.closing_cd!==null?p.closing_cd:"";
@@ -2090,13 +2141,13 @@ function renderStockTable(products){
       '<td class="sku-code">'+p.sku+'</td>'
       +'<td class="sku-name">'+p.name+kdStockWho(p)+'</td>'
       +'<td style="text-align:center;font-family:DM Mono,monospace;font-size:13px;color:var(--blue);font-weight:600">'+p.opening_bd+'</td>'
-      +'<td style="text-align:center"><input class="qty-input" type="number" min="0" placeholder="0" value="'+hq+'" data-idx="'+i+'" data-field="stock_in_hq" oninput="onStockInput(this)"></td>'
+      +'<td style="text-align:center"><input class="qty-input" type="number" min="0" placeholder="0" value="'+hq+'" data-idx="'+i+'" data-field="stock_in_hq" oninput="onStockInput(this)">'+'<div class="rcv-from" id="from-'+i+'">'+(p.received_hq?'DO '+p.received_hq:'')+'</div>'+'</td>'
       +'<td style="text-align:center"><input class="qty-input" type="number" min="0" placeholder="0" value="'+tf+'" data-idx="'+i+'" data-field="stock_in_transfer" oninput="onStockInput(this)"></td>'
       +'<td style="text-align:center"><input class="qty-input" type="number" min="0" placeholder="0" value="'+sl+'" data-idx="'+i+'" data-field="sales" oninput="onStockInput(this)"></td>'
       +'<td style="text-align:center;background:#fff5f5;font-family:DM Mono,monospace;font-weight:600;font-size:11px;color:var(--red)" id="action-'+i+'" title="Sample / Faulty / FOC / Transfer — four separate figures, not one total">'+kdActionCell(p)+'</td>'
       +'<td style="text-align:center;background:var(--blue-bg);font-family:DM Mono,monospace;font-weight:700;color:var(--blue);font-size:14px" id="expected-'+i+'">—</td>'
       +'<td style="text-align:center"><input class="qty-input" type="number" min="0" placeholder="—" value="'+cl+'" data-idx="'+i+'" data-field="closing_cd" id="closing-'+i+'" oninput="onClosingInput(this)" style="background:var(--gold-bg);border-color:var(--gold-border);width:72px"></td>'
-      +'<td><input type="text" placeholder="Remarks if closing ≠ expected" value="'+rm+'" data-idx="'+i+'" id="remarks-'+i+'" oninput="stockProducts[parseInt(this.dataset.idx)].remarks=this.value;checkRemarks(parseInt(this.dataset.idx))" disabled style="width:100%;min-width:120px;font-size:12px;padding:6px 8px;border:1.5px solid var(--border2);border-radius:6px;outline:none;background:var(--surface2);color:var(--muted);cursor:not-allowed"></td>';
+      +'<td><input type="text" placeholder="Remarks if closing ≠ expected" value="'+rm+'" data-idx="'+i+'" id="remarks-'+i+'" oninput="stockTyped=true;stockProducts[parseInt(this.dataset.idx)].remarks=this.value;checkRemarks(parseInt(this.dataset.idx))" disabled style="width:100%;min-width:120px;font-size:12px;padding:6px 8px;border:1.5px solid var(--border2);border-radius:6px;outline:none;background:var(--surface2);color:var(--muted);cursor:not-allowed"></td>';
     tbody.appendChild(tr);
     recalcRow(i);
   }
@@ -2135,9 +2186,10 @@ function recalcRow(idx){
   updateStockProgress();
 }
 
-function onStockInput(input){ recalcRow(parseInt(input.dataset.idx)); }
+function onStockInput(input){ stockTyped=true; recalcRow(parseInt(input.dataset.idx)); }
 
 function onClosingInput(input){
+  stockTyped=true;
   var idx=parseInt(input.dataset.idx), p=stockProducts[idx];
   p.closing_cd=input.value===""?null:parseFloat(input.value)||0;
   var exEl=document.getElementById("expected-"+idx);
@@ -2207,6 +2259,7 @@ function kdStockItems(){
     }
     out.push({ sku:p.sku,
                stock_in_hq:p.stock_in_hq||0,
+               received_hq:p.received_hq||0,
                stock_in_transfer:p.stock_in_transfer||0,
                sales:p.sales,
                closing_cd:p.closing_cd,
@@ -2229,6 +2282,10 @@ async function submitStock(){
       document.getElementById("remarks-"+v).focus(); return;
     }
   }
+
+  // ★★ A receipt older than this count is treated as part of it, so +HQ that
+  //    disagrees with the DO scans is asked about, never saved in silence.
+  if(!stockDoKeep && doRcvStockGaps().length){ doRcvAskGaps(); return; }
 
   var items=kdStockItems();
   if(items===null) return;
@@ -2253,12 +2310,25 @@ async function submitStock(){
       //   (legacy's own), so an English-only line here reads as a missed
       //   translation rather than a deliberate one.
       "此批中有商品由 "+(res.data.by||"?")+" 在 "+(res.data.at||"?")+" 盘点，确认后将用你的数字覆盖。");
-    stockOverwriteConsent=true;
+    stockOverwriteConsent=true;   // ★ stockDoKeep stays: this is the same submit.
     kdConfirmAction=null; kdConfirmRestore();   // ★ R11. This box belongs to stock again.
     document.getElementById("stockConfirmBg").classList.add("open");
     return;
   }
+  stockDoKeep=false;
+  if(res.verdict==="do" && res.data.error==="DO_CHANGED"){
+    res.data.items.forEach(function(it){
+      stockProducts.forEach(function(p,i){
+        if(String(p.sku).toUpperCase()!==String(it.sku).toUpperCase()) return;
+        p.received_hq=it.received_hq;
+        document.getElementById("from-"+i).textContent=it.received_hq?"DO "+it.received_hq:"";
+      });
+    });
+    if(doRcvStockGaps().length) doRcvAskGaps(); else submitStock();
+    return;
+  }
   if(res.verdict!=="ok"){ kdFail(res,"Submitting the stock count"); return; }
+  stockTyped=false;
 
   showToast("Saved "+res.data.saved+" items ✓","ok");
   document.getElementById("stockSubmittedBanner").style.display="block";
@@ -3811,11 +3881,312 @@ try{Object.keys(localStorage).forEach(function(k){if(k.startsWith("feed_")||k.st
 
 // ★★ T4(a)/(b). legacy/raya2026/index.html:2103 ran this at parse time. It now
 //    runs when a session exists, and it can be stopped.
+// ── Receive DO ─────────────────────────────────────────────
+// ★★ TWO WAYS IN, ONE ROUTE. The QR on the DO is a link to this site with the
+//    lines after "#do=". The phone's own camera app opens that link; the button
+//    on Stock Count reads the same QR in the page. Both end in doRcvOpen().
+//    A fragment is never sent to any server.
+// ★ Format 1, each part URI-encoded:  1/DO/CUSTOMER CODE/CUSTOMER NAME/SKU:QTY,SKU:QTY
+var DORCV_KEY="kd_do_pending";
+var doRcv=null;          // the DO on screen
+var doRcvSending=false;
+
+function doRcvParse(text){
+  try{
+    var part=String(text).split("/");
+    if(part[0]!=="1" || part.length!==5) return null;
+    var out={ code:decodeURIComponent(part[1]).trim(), customerCode:decodeURIComponent(part[2]),
+              customerName:decodeURIComponent(part[3]), lines:[], noSku:0 };
+    if(!out.code) return null;
+    var raw=part[4].split(",");
+    for(var i=0;i<raw.length;i++){
+      var pair=raw[i].split(":");
+      var qty=pair[1]===""?NaN:Number(pair[1]);
+      if(pair.length!==2 || !isFinite(qty) || qty<0) return null;
+      var sku=decodeURIComponent(pair[0]).trim();
+      if(!sku){ out.noSku++; continue; }
+      out.lines.push({ sku:sku, doQty:qty, received:String(qty), name:null });
+    }
+    return out;
+  }catch(e){ return null; }
+}
+
+// ★ Read at load and kept until it is received or closed, so a promoter who has
+//   to log in first still lands on her DO. Taken out of the address so a refresh
+//   does not bring back one that is finished. ★ sessionStorage: this tab only, or
+//   the DO would also open over a count in another tab.
+function doRcvTakeHash(){
+  if(location.hash.indexOf("#do=")!==0) return;
+  try{ sessionStorage.setItem(DORCV_KEY, location.hash.slice(4)); }catch(e){}
+  history.replaceState(null,"",location.pathname+location.search);
+}
+function doRcvPending(){ try{ return sessionStorage.getItem(DORCV_KEY); }catch(e){ return null; } }
+// ★ With a DO given, only that one: another may have been scanned while it was saving.
+function doRcvForget(d){
+  try{ if(!d || sessionStorage.getItem(DORCV_KEY)===d.raw) sessionStorage.removeItem(DORCV_KEY); }catch(e){}
+}
+
+function doRcvEl(tag,cls,text){
+  var e=document.createElement(tag); if(cls) e.className=cls;
+  if(text!==undefined) e.textContent=text; return e;
+}
+function doRcvShow(bodyNodes,footNodes){
+  doRcvStopCam();
+  var b=document.getElementById("doRcvBody"), f=document.getElementById("doRcvFoot");
+  b.textContent=""; f.textContent="";
+  bodyNodes.forEach(function(n){ b.appendChild(n); });
+  footNodes.forEach(function(n){ f.appendChild(n); });
+  document.getElementById("doRcvBg").classList.add("open");
+}
+function doRcvClose(){
+  if(doRcvSending) return;
+  doRcvStopCam();
+  doRcvForget(doRcv); doRcv=null;
+  document.getElementById("doRcvBg").classList.remove("open");
+  if(doRcvPending()) doRcvOpen();
+}
+function doRcvButton(label,fn){ var b=doRcvEl("button","rcv-btn",label); b.type="button"; b.onclick=fn; return b; }
+
+// ── Scan in the page ──
+var DORCV_SCAN_MS=100;
+var DORCV_SCAN_SIZES=[640,480,800];
+var doRcvCam=null;       // { stream, timer } while the scanner is open
+var doRcvLib=null;       // jsqr.js, fetched the first time somebody scans
+
+function doRcvLoadLib(){
+  if(window.jsQR) return Promise.resolve();
+  if(!doRcvLib){
+    doRcvLib=new Promise(function(ok,bad){
+      var t=document.createElement("script"); t.src="jsqr.js";
+      t.onerror=function(){ doRcvLib=null; t.remove(); bad(new Error("jsqr.js")); };
+      t.onload=function(){ if(window.jsQR) ok(); else t.onerror(); };
+      document.head.appendChild(t);
+    });
+  }
+  return doRcvLib;
+}
+function doRcvStopCam(){
+  if(!doRcvCam) return;
+  var c=doRcvCam; doRcvCam=null; clearTimeout(c.timer);
+  if(c.stream) c.stream.getTracks().forEach(function(t){ t.stop(); });
+}
+
+async function doRcvScan(){
+  var box=doRcvEl("div","rcv-cam"), v=doRcvEl("video"), note=doRcvEl("p","","Opening the camera… 正在打开镜头");
+  v.muted=true; v.setAttribute("playsinline",""); v.setAttribute("autoplay",""); box.appendChild(v);
+  doRcvShow([box,note],[]);
+  var cam=doRcvCam={ stream:null, timer:null };
+  try{
+    var got=await Promise.all([ doRcvLoadLib(),
+      navigator.mediaDevices.getUserMedia({ audio:false, video:{ facingMode:"environment", width:{ideal:1280}, height:{ideal:1280} } })
+        // ★ Closed while the phone was still asking for permission: switch it off again.
+        .then(function(st){ if(doRcvCam!==cam){ st.getTracks().forEach(function(t){ t.stop(); }); return null; } cam.stream=st; return st; }) ]);
+    if(!got[1]) return;
+    v.srcObject=got[1]; await v.play();
+  }catch(e){ if(doRcvCam===cam){ doRcvStopCam(); doRcvHelp(); } return; }
+  if(doRcvCam!==cam) return;
+  note.textContent="Point at the QR on the DO.  对准 DO 上的 QR";
+
+  var c=document.createElement("canvas"), x=c.getContext("2d",{willReadFrequently:true}), turn=0;
+  (function look(){
+    if(doRcvCam!==cam) return;
+    if(v.videoWidth){
+      // ★ Only the framed middle, at a different size each time. The whole frame is
+      //   slow, and grain in the empty part of it hides the code from the reader.
+      var side=Math.round(Math.min(v.videoWidth,v.videoHeight)*0.8), size=DORCV_SCAN_SIZES[turn++%DORCV_SCAN_SIZES.length];
+      c.width=c.height=size;
+      x.drawImage(v,(v.videoWidth-side)/2,(v.videoHeight-side)/2,side,side,0,0,size,size);
+      var hit=window.jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:"dontInvert"});
+      if(hit && hit.data){
+        var at=hit.data.indexOf("#do=");
+        if(at!==-1){
+          try{ sessionStorage.setItem(DORCV_KEY,hit.data.slice(at+4)); }catch(e){}
+          doRcv=null; doRcvOpen(); return;          // ★ doRcvShow() switches the camera off
+        }
+        note.textContent="This QR is not a DO.  这不是 DO 的 QR";
+      }
+    }
+    cam.timer=setTimeout(look,DORCV_SCAN_MS);
+  })();
+}
+
+function doRcvHelp(){
+  doRcvShow([
+    doRcvEl("div","rcv-err","The camera did not open. Allow the camera for this site, or use the phone's camera app:\n镜头打不开。请允许使用镜头，或用手机的相机："),
+    doRcvEl("p","","1. Open the camera app and point it at the QR on the DO.  用手机相机对准 DO 上的 QR"),
+    doRcvEl("p","","2. Tap the link. This page opens with the list.  按跳出来的链接"),
+    doRcvEl("div","rcv-warn","No QR, or it will not scan? Type the quantity into +HQ on the stock count, as before.\n没有 QR 或扫不到：照旧在 Stock Count 的 +HQ 填数量。")
+  ],[doRcvButton("Try again 再试",doRcvScan)]);
+}
+
+function doRcvLoadFailed(again){
+  doRcvShow([doRcvEl("div","rcv-err","Could not load. Nothing was saved. Check the network.\n读取失败，还没有保存。请检查网络。")],
+    [doRcvButton("Try again 再试",function(){ doRcvShow([doRcvEl("p","","Loading… 请稍等")],[]); again(); })]);
+}
+// ★ The pending DO is kept: it opens again after she logs back in.
+function doRcvLoggedOut(res){
+  doRcvStopCam(); doRcv=null; document.getElementById("doRcvBg").classList.remove("open"); kdFail(res,"Receive DO");
+}
+
+async function doRcvOpen(){
+  var raw=doRcvPending();
+  if(!raw) return;
+  doRcv=doRcvParse(raw);
+  if(!doRcv || (!doRcv.lines.length && !doRcv.noSku)){
+    doRcv=null;
+    doRcvShow([doRcvEl("div","rcv-err","This QR cannot be read. Scan it again, or type the quantity into +HQ.\n这个 QR 读不到。请再扫一次，或在 +HQ 手填。")],[doRcvButton("Close 关闭",doRcvClose)]);
+    return;
+  }
+  doRcv.raw=raw;
+  doRcvShow([doRcvEl("p","","Loading… 请稍等")],[]);
+  var mine=doRcv;
+  var res=await kdSend({action:"getStock"});
+  if(doRcv!==mine) return;          // closed, or another DO, while waiting
+  if(res.verdict==="dead"||res.verdict==="season_ended"){
+    doRcvLoggedOut(res); return;
+  }
+  if(res.verdict!=="ok"){
+    doRcvLoadFailed(doRcvOpen); return;
+  }
+  var names={};
+  (res.data.items||[]).forEach(function(it){ names[String(it.sku).trim().toUpperCase()]=it.name||it.sku; });
+  mine.lines.forEach(function(l){ l.name=names[l.sku.toUpperCase()]||null; });
+  doRcvRender("");
+}
+
+function doRcvRender(error){
+  var d=doRcv, body=[], foot=[];
+  var info=doRcvEl("div","rcv-info"); info.appendChild(doRcvEl("b","",d.code));
+  info.appendChild(doRcvEl("span","","For 送给: "+(d.customerName||d.customerCode||"—"))); body.push(info);
+  body.push(doRcvEl("p","","Count the goods. Change the number if it is different.\n点实货，数量不同就改。"));
+  body[body.length-1].style.whiteSpace="pre-line";
+
+  d.lines.forEach(function(l){
+    var row=doRcvEl("div","rcv-line"), n=doRcvEl("div","n",l.name||l.sku);
+    n.appendChild(doRcvEl("small","",l.sku+" · DO "+l.doQty));
+    var diff=doRcvEl("div","rcv-diff"); n.appendChild(diff);
+    var box=doRcvEl("input"); box.type="number"; box.min="0"; box.inputMode="decimal"; box.value=l.received;
+    box.setAttribute("aria-label","Received "+(l.name||l.sku));
+    function mark(){
+      var gap=box.value===""?null:Math.round((Number(box.value)-l.doQty)*100)/100;
+      row.classList.toggle("diff",gap!==0);
+      diff.textContent=gap===null?"Fill in 请填写":gap===0?"":(gap<0?"Short 少 "+(-gap):"Extra 多 "+gap);
+    }
+    box.oninput=function(){ l.received=box.value; mark(); }; mark();
+    row.appendChild(n); row.appendChild(box); body.push(row);
+  });
+
+  var unknown=d.lines.filter(function(l){ return !l.name; }).map(function(l){ return l.sku; });
+  if(unknown.length){
+    var w=doRcvEl("div","rcv-warn","Not in this shop's product list: "+unknown.join(", ")+". It will be recorded, but it will not show in Stock Count. Tell the boss.\n这些不在本店产品表：会记录，但点货看不到，请通知老板。");
+    w.style.whiteSpace="pre-line"; body.push(w);
+  }
+  if(d.noSku){
+    var w2=doRcvEl("div","rcv-warn",d.noSku+" line(s) on this DO have no SKU. Check the paper and type them into +HQ.\nDO 有 "+d.noSku+" 行没有 SKU，请看纸本，在 +HQ 手填。");
+    w2.style.whiteSpace="pre-line"; body.push(w2);
+  }
+
+  if(error) foot.push(doRcvEl("div","rcv-err",error));
+  if(d.lines.length){
+    var sel=doRcvEl("select","rcv-emp"); sel.id="doRcvEmp"; sel.setAttribute("aria-label","Received by");
+    sel.appendChild(new Option("Received by 收货人…",""));
+    var roster=(lastData&&lastData.roster)||[];
+    roster.forEach(function(r){ sel.appendChild(new Option(r.employee,r.employee)); });
+    sel.value=d.employee||""; sel.onchange=function(){ d.employee=sel.value; };
+    foot.push(sel);
+    foot.push(doRcvButton("✓ Confirm received 确认收货",function(){ doRcvSubmit(null); }));
+  } else { foot.push(doRcvButton("Close 关闭",doRcvClose)); }
+  doRcvShow(body,foot);
+}
+
+function doRcvExplain(data){
+  var e=data&&data.error;
+  if(e==="DO_ALREADY_RECEIVED") return "Already received by "+data.by+" at "+data.at+". Nothing was added.\n这张 DO 已由 "+data.by+" 收过，没有重复加。";
+  if(e==="DO_OTHER_STORE") return "This DO is for another shop ("+data.customer+"). Nothing was saved.\n这张 DO 是别家店的，没有保存。";
+  if(e==="DO_EMPLOYEE_NOT_ON_ROSTER") return "That name is not on this shop's staff list.\n这个名字不在本店员工名单。";
+  if(e==="DO_NOT_SET_UP") return "Receiving is not switched on for this shop. Tell the boss.\n本店还没开通收货，请通知老板。";
+  return "The system is busy. Try again in a moment.\n系统忙，请稍后再试。";
+}
+
+async function doRcvSubmit(alreadyCounted){
+  var d=doRcv; if(!d||doRcvSending) return;
+  if(!d.employee){ doRcvRender("Choose who received it.\n请选择收货人。"); return; }
+  for(var i=0;i<d.lines.length;i++){
+    var v=d.lines[i].received;
+    if(v===""||!isFinite(Number(v))||Number(v)<0){ doRcvRender("Fill in every quantity. Nothing arrived? Put 0.\n每样都要填。没有到就填 0。"); return; }
+  }
+  doRcvSending=true;
+  document.querySelectorAll("#doRcvFoot button").forEach(function(b){ b.disabled=true; b.textContent="Saving… 保存中"; });
+  var res=await kdSend({ already_counted:alreadyCounted, action:"receiveDo", employee:d.employee, do_code:d.code,
+    customer_code:d.customerCode, customer_name:d.customerName,
+    lines:d.lines.map(function(l){ return { sku:l.sku, do_qty:l.doQty, received_qty:Number(l.received) }; }) });
+  doRcvSending=false;
+  if(res.verdict==="ok"){
+    doRcvForget(d); doRcv=null;
+    doRcvShow([doRcvEl("div","rcv-info","✅ "+res.data.do_code+" received. "+(alreadyCounted===true?"Recorded only, not added again.\n已收货，只做记录，不会再加。":res.data.written+" item(s) will be filled in +HQ on the next stock count.\n已收货，下次点货时 +HQ 会自动填好。"))],[doRcvButton("Done 完成",doRcvClose)]);
+    document.querySelector("#doRcvBody .rcv-info").style.whiteSpace="pre-line";
+    // ★ Only redraw a count nobody has typed into. The rest is caught at submit.
+    if(document.getElementById("tab-stock").classList.contains("active") && !stockTyped) loadStockTab();
+    return;
+  }
+  if(res.verdict==="dead"||res.verdict==="season_ended"){
+    doRcvLoggedOut(res); return;
+  }
+  // ★★ Offline is not "not saved": the answer may be what got lost. Pressing
+  //    again is safe either way, because one DO is only ever recorded once.
+  if(res.verdict==="offline"){ doRcvRender("No answer from the system. Press Confirm again. It will not be added twice.\n没有收到回应，请再按一次确认，不会重复加。"); return; }
+  if(res.verdict==="do" && res.data.error==="DO_COUNTED_TODAY"){
+    var ask=doRcvEl("p","","Today's stock count is already submitted. Were these goods in that count?\n今天已经点过货。这批货当时算进去了吗？"); ask.style.whiteSpace="pre-line";
+    var no=doRcvButton("No, they came after 没有，后来才到",function(){ doRcvSubmit(false); });
+    var yes=doRcvButton("Yes, already counted 有，已经算了",function(){ doRcvSubmit(true); }); yes.classList.add("alt");
+    doRcvShow([doRcvEl("div","rcv-info",d.code),ask],[no,yes]);
+    return;
+  }
+  // ★ Nothing left to press on a DO that is already in, or that belongs elsewhere.
+  if(res.verdict==="do" && (res.data.error==="DO_ALREADY_RECEIVED"||res.data.error==="DO_OTHER_STORE")){
+    doRcvForget(d); doRcv=null;
+    doRcvShow([doRcvEl("div","rcv-info",d.code),doRcvEl("div","rcv-err",doRcvExplain(res.data))],[doRcvButton("Close 关闭",doRcvClose)]);
+    return;
+  }
+  doRcvRender(res.verdict==="do"?doRcvExplain(res.data):"Did not go through. Check the numbers and try again.\n没有成功，请检查数量再试。");
+}
+// ── +HQ against the DO scans, asked at submit ──
+function doRcvStockGaps(){
+  var out=[];
+  stockProducts.forEach(function(p,i){
+    if(p.received_hq && getFieldVal(i,"stock_in_hq")!==p.received_hq) out.push(i);
+  });
+  return out;
+}
+function doRcvAskGaps(){
+  var body=[doRcvEl("p","","+HQ is different from the DO you scanned.\n+HQ 跟扫过的 DO 不一样。")];
+  body[0].style.whiteSpace="pre-line";
+  doRcvStockGaps().forEach(function(i){
+    var p=stockProducts[i], row=doRcvEl("div","rcv-line diff"), n=doRcvEl("div","n",p.name||p.sku);
+    n.appendChild(doRcvEl("small","","You typed 你填 "+getFieldVal(i,"stock_in_hq")+" · DO "+p.received_hq)); row.appendChild(n); body.push(row);
+  });
+  function close(){ document.getElementById("doRcvBg").classList.remove("open"); }
+  var use=doRcvButton("Use the DO numbers 用 DO 的数量",function(){
+    doRcvStockGaps().forEach(function(i){
+      document.querySelector("#stock-row-"+i+' [data-field="stock_in_hq"]').value=stockProducts[i].received_hq; recalcRow(i);
+    });
+    close(); showToast("+HQ updated. Check Closing, then submit again. 请检查 Closing 再提交。","ok",6000);
+  });
+  var keep=doRcvButton("My numbers are right 我填的才对",function(){ close(); stockDoKeep=true; submitStock(); });
+  keep.classList.add("alt");
+  doRcvShow(body,[use,keep]);
+}
+doRcvTakeHash();
+window.addEventListener("hashchange",function(){
+  doRcvTakeHash(); if(lastData && !doRcvSending) doRcvOpen();
+});
+
 function startDashboard(){
   if (dashboardStarted) { return; }
   dashboardStarted = true;
   tick(); clockTimer=setInterval(tick,1000); startAutoSync(); loadTaskState();
   renderDailyTasks(); updateActionBtns(); bindActionBtns(); initFeed();
+  if(doRcvPending()) doRcvShow([doRcvEl("p","","Loading… 请稍等")],[]);
 }
 
 function stopDashboard(){
